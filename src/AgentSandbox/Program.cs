@@ -9,6 +9,8 @@ internal static class Program
 
         usage:
           agent-sandbox run [options] [--] <command> [args...]
+          agent-sandbox check [--lpac] [--root DIR] [-v]
+                                                prove it here: escapes must fail, everyday work must not
           agent-sandbox status                  what is granted, and to which project
           agent-sandbox revoke [-p DIR]         take back a project's grants and delete its container
           agent-sandbox clean                   take back everything agent-sandbox has granted
@@ -53,12 +55,21 @@ internal static class Program
         {
             case "run":
                 return Runner.Run(ParseRun(rest), Console.Error);
+            case "check":
+            {
+                int at = Array.IndexOf(rest, "--root");
+                string? under = at >= 0 && at + 1 < rest.Length ? rest[at + 1] : null;
+                if (at >= 0 && under is null) throw new UsageException("--root needs a folder");
+                return Check.Run(rest.Contains("--lpac"), rest.Contains("-v") || rest.Contains("--verbose"), under, Console.Out);
+            }
             case "status":
                 return Status(Console.Out);
             case "revoke":
                 return Revoke(ParseRun([.. rest, "--", "x"]).Project, Console.Out);
             case "clean":
                 return Clean(Console.Out);
+            case "probe":
+                return Probe.Run(rest, Console.Out);
             case "--version":
             case "version":
                 Console.WriteLine("agent-sandbox " + typeof(Program).Assembly.GetCustomAttribute<AssemblyInformationalVersionAttribute>()?.InformationalVersion.Split('+')[0]);
