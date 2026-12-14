@@ -56,8 +56,10 @@ internal static class Capabilities
     public const string InternetClient = "S-1-15-3-1";
 
     /// <summary>What a less-privileged container needs to start ordinary programs: read the registry's
-    /// machine settings (Winsock reads its catalog there) and use the system's COM and crypto services.</summary>
-    public static readonly string[] LessPrivilegedBasics = ["registryRead", "lpacCom", "lpacCryptoServices", "lpacAppExperience"];
+    /// machine settings (Winsock reads its catalog there), use the system's COM and crypto services, and
+    /// register an event log (PowerShell registers one at start; Windows Server refuses it otherwise).</summary>
+    public static readonly string[] LessPrivilegedBasics =
+        ["registryRead", "lpacCom", "lpacCryptoServices", "lpacAppExperience", "lpacInstrumentation"];
 
     /// <summary>The SID Windows derives for a named custom capability.</summary>
     public static unsafe string Derive(string name)
