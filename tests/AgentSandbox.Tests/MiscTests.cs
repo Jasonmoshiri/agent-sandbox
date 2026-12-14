@@ -98,15 +98,18 @@ internal static class ArgumentTests
     private static extern unsafe uint GetShortPathName(string longPath, char* shortPath, uint length);
 }
 
-internal static class NullDeviceTests
+internal static class DeviceTests
 {
     [Test]
-    public static void Reads_who_may_open_NUL()
+    public static void Reads_who_may_open_each_device()
     {
-        // SYSTEM may open NUL on every Windows; a SID nobody uses may not. Whether containers may differs:
-        // Windows 11 opens it to them, Windows Server 2025 doesn't, so that is reported, not asserted.
-        Assert.True(NullDevice.Allows("S-1-5-18"), "SYSTEM can open NUL");
-        Assert.True(!NullDevice.Allows("S-1-15-3-1024-1-2-3-4-5-6-7-8"), "an unused capability can't open NUL");
-        Console.WriteLine($"    NUL open to every container here: {NullDevice.OpenToAllContainers}");
+        // SYSTEM may open them on every Windows; a SID nobody uses may not. Whether containers may differs:
+        // Windows 11 opens them to every container, Windows Server 2025 doesn't, so that is reported, not asserted.
+        foreach (var device in Device.All)
+        {
+            Assert.True(device.Allows("S-1-5-18"), $"SYSTEM can open {device.Name}");
+            Assert.True(!device.Allows("S-1-15-3-1024-1-2-3-4-5-6-7-8"), $"an unused capability can't open {device.Name}");
+            Console.WriteLine($"    {device.Name} open to every container here: {device.OpenToAllContainers}");
+        }
     }
 }

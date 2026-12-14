@@ -18,8 +18,8 @@ jobs:
         run: dotnet run --project tests/AgentSandbox.Tests -c Release --no-build
       - name: Publish
         run: dotnet publish src/AgentSandbox -c Release -o out
-      - name: Who may open the NUL device here (git opens it at every start)
-        run: ./ci/nul-acl.ps1
+      - name: Who may open the devices git opens (NUL, the mount point manager)
+        run: ./ci/device-acl.ps1
       # Each suite runs even if an earlier one failed, so one run shows every result.
       - name: Escape and everyday suite, before setup
         run: out/agent-sandbox.exe check -v

@@ -193,17 +193,18 @@ internal static class Program
             if (TryRemove(grants, g, output)) removed++;
             else failed++;
         }
-        if (grants.NulOpened)
+        foreach (var name in grants.Devices.ToList())
         {
+            var device = Device.All.FirstOrDefault(d => string.Equals(d.Name, name, StringComparison.OrdinalIgnoreCase));
             try
             {
-                if (NullDevice.Remove(Capabilities.Derive(Plan.ToolsCapabilityName))) removed++;
-                grants.RecordNul(false);
+                if (device is not null && device.Remove(Capabilities.Derive(Plan.ToolsCapabilityName))) removed++;
+                grants.RecordDevice(name, false);
             }
             catch (Exception e) when (e is UnauthorizedAccessException or System.ComponentModel.Win32Exception)
             {
                 failed++;
-                output.WriteLine($"could not take back the entry on NUL: {e.Message}");
+                output.WriteLine($"could not take back the entry on {name}: {e.Message}");
             }
         }
         foreach (var name in grants.Containers.Keys.ToList())

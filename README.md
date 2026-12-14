@@ -139,10 +139,10 @@ folder don't work inside. `setup` opens them to the agent-sandbox tools capabili
 carry: tool folders to read and run, the parent folders only to see that they exist and pass through (not to list).
 `agent-sandbox clean`, run as administrator, takes it all back.
 
-On Windows Server there is one more: git opens the NUL device (its `/dev/null`) every time it starts, and Windows
-Server, unlike Windows 11, keeps NUL closed to every sandbox. There `setup` also opens NUL to the tools capability.
-Windows builds NUL's access list anew at each restart, so on Windows Server run `setup` again after a restart;
-`check` says so when git needs it.
+On Windows Server there is more: git opens two Windows devices, NUL (its `/dev/null`, every time it starts) and the
+mount point manager (to name the folder it runs in), and Windows Server, unlike Windows 11, keeps both closed to
+every sandbox. There `setup` also opens those two to the tools capability. Windows builds a device's access list anew
+at each restart, so on Windows Server run `setup` again after a restart; `check` says so when git needs it.
 
 ## Use
 

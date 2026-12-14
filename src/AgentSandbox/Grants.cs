@@ -62,8 +62,8 @@ internal sealed class State
     public Dictionary<string, string> Containers { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>The access list a path had before Protect or Pin gave it one of its own (SDDL).</summary>
     public Dictionary<string, string> Saved { get; set; } = new(StringComparer.OrdinalIgnoreCase);
-    /// <summary>Whether setup gave the tools capability an entry on the NUL device.</summary>
-    public bool NulOpened { get; set; }
+    /// <summary>The devices (see Device) setup gave the tools capability an entry on.</summary>
+    public List<string> Devices { get; set; } = [];
 }
 
 /// <summary>Adds and removes the access-control entries that let a container in. Every entry it adds is
@@ -108,12 +108,14 @@ internal sealed class Grants
         if (_state.Containers.Remove(name)) Save();
     }
 
-    public bool NulOpened => _state.NulOpened;
+    public IReadOnlyList<string> Devices => _state.Devices;
 
-    public void RecordNul(bool opened)
+    public void RecordDevice(string name, bool opened)
     {
-        if (_state.NulOpened == opened) return;
-        _state.NulOpened = opened;
+        bool known = _state.Devices.Contains(name, StringComparer.OrdinalIgnoreCase);
+        if (known == opened) return;
+        if (opened) _state.Devices.Add(name);
+        else _state.Devices.RemoveAll(d => string.Equals(d, name, StringComparison.OrdinalIgnoreCase));
         Save();
     }
 

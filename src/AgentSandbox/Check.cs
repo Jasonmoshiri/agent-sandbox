@@ -210,10 +210,10 @@ internal sealed class Check
             [powershell, "-NoProfile", "-NonInteractive", "-Command",
              "if ((Get-Location).Path -ne $env:AGENT_SANDBOX_PROJECT) { exit 3 }; Set-Content ps-ok.txt ok; Get-Content ps-ok.txt; Remove-Item ps-ok.txt"]));
 
-        // git opens NUL (its /dev/null) at every start; Windows Server keeps NUL closed to containers.
-        if (!NullDevice.OpenFor(_toolsSid, _lpac))
+        // git opens NUL (its /dev/null) and the mount point manager; Windows Server keeps both closed to containers.
+        if (!Device.AllOpenFor(_toolsSid, _lpac))
         {
-            const string why = "this Windows keeps the NUL device (git's /dev/null) closed to sandboxes: `agent-sandbox setup` (administrator; again after a restart)";
+            const string why = "this Windows keeps devices git opens (NUL, the mount point manager) closed to sandboxes: `agent-sandbox setup` (administrator; again after a restart)";
             Skip("git", "git: init a new repository", why);
             Skip("git", "git: add, commit, branch, log (config protected)", why);
         }
@@ -306,7 +306,9 @@ internal sealed class Check
     private Outcome Command(string project, bool network, string[] command)
     {
         var (code, stdout, stderr) = Exec(_self, SandboxArgs(project, network, command), project);
-        var lines = (stderr.Trim().Length > 0 ? stderr : stdout).Trim().Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+        // Some programs (Windows PowerShell's crash report) write UTF-16; drop its zero bytes to read it.
+        var text = (stderr.Trim().Length > 0 ? stderr : stdout).Replace("\0", "");
+        var lines = text.Trim().Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
         // On a failure the first line usually names the error and the last says where; show both.
         var shown = lines.Count == 0 ? "" : code != 0 && lines.Count > 1 ? $"{lines[0]} ... {lines[^1]}" : lines[^1];
         return new Outcome(true, code == 0, $"exit {code}{(shown.Length > 0 ? ": " + shown : "")}");
