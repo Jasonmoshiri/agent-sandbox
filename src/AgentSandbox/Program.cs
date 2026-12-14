@@ -14,6 +14,8 @@ internal static class Program
           agent-sandbox status                  what is granted, and to which project
           agent-sandbox revoke [-p DIR]         take back a project's grants and delete its container
           agent-sandbox clean                   take back everything agent-sandbox has granted
+          agent-sandbox setup                   once, as administrator: open tool folders that only an
+                                                administrator can open (and drive roots, for folder lookups)
 
         run options:
           -p, --project DIR   the folder the agent may change (default: the current folder)
@@ -68,6 +70,8 @@ internal static class Program
                 return Revoke(ParseRun([.. rest, "--", "x"]).Project, Console.Out);
             case "clean":
                 return Clean(Console.Out);
+            case "setup":
+                return Setup.Run(Console.Out);
             case "probe":
                 return Probe.Run(rest, Console.Out);
             case "--version":
