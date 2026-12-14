@@ -74,5 +74,5 @@ move.
 - A process started with redirected output passes its pipe to anything it starts. The check therefore waits for
   the process, not for the pipe to close. Otherwise a leftover child would hold it open and mask exactly the escape
   being tested.
-- A less-privileged container (`--lpac`) needs `registryRead` and three `lpac*` capabilities before Winsock or
-  Python will start in it.
+- A less-privileged container (`--lpac`) needs `registryRead` and four `lpac*` capabilities before Winsock,
+  Python or (on Windows Server) PowerShell will start in it.

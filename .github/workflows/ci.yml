@@ -32,11 +32,6 @@ jobs:
       - name: Escape and everyday suite, less-privileged container
         if: ${{ !cancelled() }}
         run: out/agent-sandbox.exe check --lpac -v
-      - name: Diagnose Windows PowerShell in containers (temporary)
-        if: ${{ !cancelled() }}
-        run: |
-          ./ci/etw-acl.ps1
-          ./ci/ps-diag.ps1 -Exe out/agent-sandbox.exe
       - name: Take everything back
         if: always()
         run: out/agent-sandbox.exe clean

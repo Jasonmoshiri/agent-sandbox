@@ -213,9 +213,9 @@ outside the project. Use both: the guard decides, the sandbox enforces.
   Install).
 - `revoke` restores each saved access list. Windows may mark the restored list "auto-inherited" and re-derive its
   inherited entries; access is the same, but the list isn't always byte-for-byte what it was.
-- Tested on Windows 11 with git, Python, .NET, node and npm. The included CI workflow runs the unit tests and
-  `check` on GitHub's Windows runners, before and after `setup`. The suites cover the tools agents call. I haven't
-  yet tried each agent's own interactive interface inside.
+- Tested on Windows 11 with git, Python, .NET, node and npm, and on Windows Server 2025 in CI (GitHub's runners):
+  31 of 31 after `setup`, with and without `--lpac`. The suites cover the tools agents call. I haven't yet tried
+  each agent's own interactive interface inside.
 
 ## Compared with
 

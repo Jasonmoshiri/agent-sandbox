@@ -54,7 +54,8 @@ failure is an access check, not a missing file. With `-v` the reasons show:
 A less-privileged AppContainer (LPAC) also refuses what every app may read (the "all application packages" group).
 Python and networking failed in it until the container also carried four named capabilities: `registryRead`,
 `lpacCom`, `lpacCryptoServices` and `lpacAppExperience`. Winsock, for one, reads its catalog from the machine
-registry. With those: **19 of 19 escapes blocked**, the same 8 everyday tasks work, the same 4 need setup.
+registry. With those: **19 of 19 escapes blocked**, the same 8 everyday tasks work, the same 4 need setup. Windows
+Server needed a fifth, `lpacInstrumentation` (next section).
 
 ## With the parent folders visible (what `setup` gives)
 
@@ -65,18 +66,36 @@ give `C:\` and `C:\Users`. A copy of the installed node folder sat on the same d
 `C:\Program Files\nodejs` after `setup`. Result: **31 of 31**: PowerShell starts in the project, `git init`
 works, a node script runs, and npm runs through its `.cmd` file.
 
-The CI workflow (`.github/workflows/ci.yml`) runs the unit tests and `check` on GitHub's Windows runners, which are
-administrators, before and after a real `setup`.
+## Windows Server 2025, in CI
+
+The CI workflow (`.github/workflows/ci.yml`) runs the unit tests and `check` on GitHub's Windows runners (Windows
+Server 2025 Datacenter, 10.0.26100), which are administrators: before a real `setup`, after it, and after it with
+`--lpac`. The first runs found two places where Windows Server differs from Windows 11:
+
+- **git's devices.** git opens NUL (its `/dev/null`) every time it starts and the mount point manager to name the
+  folder it runs in. Windows 11 lets every app open both; Windows Server lets no container open either, so git
+  failed with `could not open '/dev/null'` and then `unable to get current working directory`. `setup` now gives
+  the tools capability those two devices, and `clean` takes them back. Windows resets device access lists at each
+  restart, so on Windows Server `setup` has to run again after one.
+- **PowerShell's event log.** Windows PowerShell and PowerShell 7 register an event provider as they start. Windows
+  Server's default rule for event providers lets "all application packages" and the `lpacInstrumentation`
+  capability register, but not a less-privileged container. Under `--lpac` both PowerShells died before running a
+  line (`EventProvider.EtwRegister`: access denied; Windows PowerShell reports it as a crash in its malware-scan
+  hook at exit). The less-privileged container now carries `lpacInstrumentation` too.
+
+Results on the runner: before `setup`, 29 pass and git's two tests are skipped with the reason; after `setup`,
+**31 of 31**; after `setup` with `--lpac`, **31 of 31**.
 
 ## Unit tests
 
-`dotnet run --project tests/AgentSandbox.Tests -c Release`: 26 tests, a small runner of its own (no packages). They
+`dotnet run --project tests/AgentSandbox.Tests -c Release`: 27 tests, a small runner of its own (no packages). They
 cover:
 
 - command-line quoting, checked against `CommandLineToArgvW`, and batch-file refusals
 - the tool-folder rules, the refused folders and the secret-name pattern
 - container naming, including 8.3 short names
 - before/after fingerprints of guarded files
+- reading who may open NUL and the mount point manager on the machine the tests run on
 - real access lists on scratch folders: Write added once and taken back exactly; Protect cutting the project's entry
   and restoring the old list; Pin leaving the folder undeletable but its contents writable; the record surviving a
   reload; an older, narrower entry still being taken back; a corrupt record giving a clear error
