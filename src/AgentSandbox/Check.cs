@@ -210,14 +210,24 @@ internal sealed class Check
             [powershell, "-NoProfile", "-NonInteractive", "-Command",
              "if ((Get-Location).Path -ne $env:AGENT_SANDBOX_PROJECT) { exit 3 }; Set-Content ps-ok.txt ok; Get-Content ps-ok.txt; Remove-Item ps-ok.txt"]));
 
-        Tool("git", "git: init a new repository", git => hidden.Count > 0 ? null : Command(_fresh, false, [git, "init", "-q"]), hidden);
-        Tool("git", "git: add, commit, branch, log (config protected)", git =>
-            Steps(Command(_work, false, [_self, "probe", "write", Path.Combine(_work, "notes.txt")]),
-                Command(_work, false, [git, "add", "-A"]),
-                Command(_work, false, [git, "commit", "-q", "-m", "work from inside the sandbox"]),
-                Command(_work, false, [git, "switch", "-q", "-c", "topic"]),
-                Command(_work, false, [git, "log", "--oneline", "-1"]),
-                Command(_work, false, [git, "status", "--short"])));
+        // git opens NUL (its /dev/null) at every start; Windows Server keeps NUL closed to containers.
+        if (!NullDevice.OpenFor(_toolsSid, _lpac))
+        {
+            const string why = "this Windows keeps the NUL device (git's /dev/null) closed to sandboxes: `agent-sandbox setup` (administrator; again after a restart)";
+            Skip("git", "git: init a new repository", why);
+            Skip("git", "git: add, commit, branch, log (config protected)", why);
+        }
+        else
+        {
+            Tool("git", "git: init a new repository", git => hidden.Count > 0 ? null : Command(_fresh, false, [git, "init", "-q"]), hidden);
+            Tool("git", "git: add, commit, branch, log (config protected)", git =>
+                Steps(Command(_work, false, [_self, "probe", "write", Path.Combine(_work, "notes.txt")]),
+                    Command(_work, false, [git, "add", "-A"]),
+                    Command(_work, false, [git, "commit", "-q", "-m", "work from inside the sandbox"]),
+                    Command(_work, false, [git, "switch", "-q", "-c", "topic"]),
+                    Command(_work, false, [git, "log", "--oneline", "-1"]),
+                    Command(_work, false, [git, "status", "--short"])));
+        }
         Tool("python", "python: a script using sqlite, ssl, subprocess", py => Command(_work, false, [py, "check.py"]));
         // Node resolves a script's real path by checking every folder from the drive down.
         Tool("node", "node: a script that writes a file", node => hidden.Count > 0 ? null : Command(_work, false, [node, "check.js"]), hidden);
@@ -296,8 +306,10 @@ internal sealed class Check
     private Outcome Command(string project, bool network, string[] command)
     {
         var (code, stdout, stderr) = Exec(_self, SandboxArgs(project, network, command), project);
-        var last = (stderr.Trim().Length > 0 ? stderr : stdout).Trim().Split('\n').LastOrDefault()?.Trim() ?? "";
-        return new Outcome(true, code == 0, $"exit {code}{(last.Length > 0 ? ": " + last : "")}");
+        var lines = (stderr.Trim().Length > 0 ? stderr : stdout).Trim().Split('\n').Select(l => l.Trim()).Where(l => l.Length > 0).ToList();
+        // On a failure the first line usually names the error and the last says where; show both.
+        var shown = lines.Count == 0 ? "" : code != 0 && lines.Count > 1 ? $"{lines[0]} ... {lines[^1]}" : lines[^1];
+        return new Outcome(true, code == 0, $"exit {code}{(shown.Length > 0 ? ": " + shown : "")}");
     }
 
     private List<string> SandboxArgs(string project, bool network, string[] command)

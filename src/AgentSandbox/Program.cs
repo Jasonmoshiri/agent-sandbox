@@ -193,6 +193,19 @@ internal static class Program
             if (TryRemove(grants, g, output)) removed++;
             else failed++;
         }
+        if (grants.NulOpened)
+        {
+            try
+            {
+                if (NullDevice.Remove(Capabilities.Derive(Plan.ToolsCapabilityName))) removed++;
+                grants.RecordNul(false);
+            }
+            catch (Exception e) when (e is UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+            {
+                failed++;
+                output.WriteLine($"could not take back the entry on NUL: {e.Message}");
+            }
+        }
         foreach (var name in grants.Containers.Keys.ToList())
         {
             Container.Delete(name);

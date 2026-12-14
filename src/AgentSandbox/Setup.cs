@@ -49,6 +49,24 @@ internal static class Setup
             }
             output.WriteLine($"  {result,-8} {grant.Access.ToString().ToLowerInvariant(),-7} {Display.Path(grant.Path)}");
         }
+        // git opens NUL at every start. Windows 11 opens it to every container; Windows Server doesn't.
+        if (!NullDevice.OpenToAllContainers)
+        {
+            string result;
+            try
+            {
+                bool changed = NullDevice.Add(toolsSid);
+                grants.RecordNul(true);
+                if (changed) added++;
+                result = changed ? "opened" : "already";
+            }
+            catch (Exception e) when (e is UnauthorizedAccessException or System.ComponentModel.Win32Exception)
+            {
+                failed++;
+                result = "FAILED";
+            }
+            output.WriteLine($"  {result,-8} {"write",-7} NUL (git's /dev/null; Windows resets this at every restart: run setup again then)");
+        }
         output.WriteLine($"setup done: {added} entries added for the agent-sandbox tools capability ({toolsSid}).");
         if (failed > 0) output.WriteLine($"{failed} folders could not be opened; the lines marked FAILED name them.");
         output.WriteLine("agent-sandbox clean, run as administrator, takes them back.");

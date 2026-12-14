@@ -97,3 +97,16 @@ internal static class ArgumentTests
     [System.Runtime.InteropServices.DllImport("kernel32.dll", EntryPoint = "GetShortPathNameW", CharSet = System.Runtime.InteropServices.CharSet.Unicode)]
     private static extern unsafe uint GetShortPathName(string longPath, char* shortPath, uint length);
 }
+
+internal static class NullDeviceTests
+{
+    [Test]
+    public static void Reads_who_may_open_NUL()
+    {
+        // SYSTEM may open NUL on every Windows; a SID nobody uses may not. Whether containers may differs:
+        // Windows 11 opens it to them, Windows Server 2025 doesn't, so that is reported, not asserted.
+        Assert.True(NullDevice.Allows("S-1-5-18"), "SYSTEM can open NUL");
+        Assert.True(!NullDevice.Allows("S-1-15-3-1024-1-2-3-4-5-6-7-8"), "an unused capability can't open NUL");
+        Console.WriteLine($"    NUL open to every container here: {NullDevice.OpenToAllContainers}");
+    }
+}

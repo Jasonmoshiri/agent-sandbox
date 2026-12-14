@@ -62,6 +62,8 @@ internal sealed class State
     public Dictionary<string, string> Containers { get; set; } = new(StringComparer.OrdinalIgnoreCase);
     /// <summary>The access list a path had before Protect or Pin gave it one of its own (SDDL).</summary>
     public Dictionary<string, string> Saved { get; set; } = new(StringComparer.OrdinalIgnoreCase);
+    /// <summary>Whether setup gave the tools capability an entry on the NUL device.</summary>
+    public bool NulOpened { get; set; }
 }
 
 /// <summary>Adds and removes the access-control entries that let a container in. Every entry it adds is
@@ -104,6 +106,15 @@ internal sealed class Grants
     public void ForgetContainer(string name)
     {
         if (_state.Containers.Remove(name)) Save();
+    }
+
+    public bool NulOpened => _state.NulOpened;
+
+    public void RecordNul(bool opened)
+    {
+        if (_state.NulOpened == opened) return;
+        _state.NulOpened = opened;
+        Save();
     }
 
     /// <summary>Adds the entries unless the path already has them. Returns whether the path changed. Throws
@@ -318,7 +329,19 @@ internal sealed class Grants
         Directory.CreateDirectory(System.IO.Path.GetDirectoryName(_stateFile)!);
         var temp = _stateFile + ".tmp";
         File.WriteAllText(temp, JsonSerializer.Serialize(_state, StateJson.Default.State));
-        File.Move(temp, _stateFile, overwrite: true);
+        // Replacing a file fails for a moment while another program (often a virus scanner) has it open.
+        for (int attempt = 1; ; attempt++)
+        {
+            try
+            {
+                File.Move(temp, _stateFile, overwrite: true);
+                return;
+            }
+            catch (Exception e) when (e is UnauthorizedAccessException or IOException && attempt < 20)
+            {
+                Thread.Sleep(50);
+            }
+        }
     }
 }
 

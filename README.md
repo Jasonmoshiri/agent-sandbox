@@ -139,6 +139,11 @@ folder don't work inside. `setup` opens them to the agent-sandbox tools capabili
 carry: tool folders to read and run, the parent folders only to see that they exist and pass through (not to list).
 `agent-sandbox clean`, run as administrator, takes it all back.
 
+On Windows Server there is one more: git opens the NUL device (its `/dev/null`) every time it starts, and Windows
+Server, unlike Windows 11, keeps NUL closed to every sandbox. There `setup` also opens NUL to the tools capability.
+Windows builds NUL's access list anew at each restart, so on Windows Server run `setup` again after a restart;
+`check` says so when git needs it.
+
 ## Use
 
 ```text
@@ -203,7 +208,9 @@ outside the project. Use both: the guard decides, the sandbox enforces.
 - With `--net on` the whole internet is reachable; there is no allow-list of hosts.
 - Programs that ask Windows for the profile folder instead of reading `USERPROFILE` get your real one, and can't
   write there.
-- Without `setup`: no node scripts, no `git init`/`git clone`, and PowerShell starts in `C:\` (it still runs).
+- Without `setup`: no node scripts, no `git init`/`git clone`, and PowerShell starts in `C:\` (it still runs). On
+  Windows Server, git doesn't start at all without `setup`, which has to be run again after each restart (see
+  Install).
 - `revoke` restores each saved access list. Windows may mark the restored list "auto-inherited" and re-derive its
   inherited entries; access is the same, but the list isn't always byte-for-byte what it was.
 - Tested on Windows 11 with git, Python, .NET, node and npm. The included CI workflow runs the unit tests and

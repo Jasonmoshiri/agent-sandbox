@@ -197,6 +197,26 @@ internal static unsafe partial class Native
     [return: MarshalAs(UnmanagedType.Bool)]
     public static partial bool CloseHandle(nint handle);
 
+    public const int SE_KERNEL_OBJECT = 6;
+    public const uint READ_CONTROL = 0x00020000;
+    public const uint WRITE_DAC = 0x00040000;
+    public const uint OPEN_EXISTING = 3;
+    public const uint FILE_SHARE_READ_WRITE = 3;
+
+    [LibraryImport("kernel32.dll", EntryPoint = "CreateFileW", StringMarshalling = StringMarshalling.Utf16, SetLastError = true)]
+    public static partial nint CreateFile(string name, uint access, uint share, nint security, uint disposition, uint flags, nint template);
+
+    [LibraryImport("advapi32.dll")]
+    public static partial uint GetSecurityInfo(nint handle, int objectType, uint information,
+        nint* owner, nint* group, nint* dacl, nint* sacl, nint* descriptor);
+
+    [LibraryImport("advapi32.dll")]
+    public static partial uint SetSecurityInfo(nint handle, int objectType, uint information,
+        nint owner, nint group, byte* dacl, nint sacl);
+
+    [LibraryImport("advapi32.dll")]
+    public static partial uint GetSecurityDescriptorLength(nint descriptor);
+
     [LibraryImport("kernel32.dll", SetLastError = true)]
     public static partial nint GetStdHandle(int which);
 
